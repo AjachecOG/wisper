@@ -1,13 +1,11 @@
-pub fn paste_text(text: &str) -> Result<(), String> {
-    // Set clipboard (arboard is thread-safe)
+pub fn copy_to_clipboard(text: &str) -> Result<(), String> {
     let mut clipboard = arboard::Clipboard::new().map_err(|e| e.to_string())?;
-    clipboard.set_text(text).map_err(|e| e.to_string())?;
+    clipboard.set_text(text).map_err(|e| e.to_string())
+}
 
-    // Small delay to ensure clipboard is set
+pub fn paste_clipboard() -> Result<(), String> {
     std::thread::sleep(std::time::Duration::from_millis(50));
 
-    // Simulate Cmd+V via osascript (works from any thread, unlike enigo which
-    // calls TSMGetInputSourceProperty requiring the main thread)
     #[cfg(target_os = "macos")]
     {
         std::process::Command::new("osascript")
@@ -25,5 +23,13 @@ pub fn paste_text(text: &str) -> Result<(), String> {
         enigo.key(Key::Control, Direction::Release).map_err(|e| e.to_string())?;
     }
 
+    Ok(())
+}
+
+pub fn output_text(text: &str, output_mode: &str) -> Result<(), String> {
+    copy_to_clipboard(text)?;
+    if output_mode == "paste" {
+        paste_clipboard()?;
+    }
     Ok(())
 }

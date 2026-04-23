@@ -1,0 +1,41 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//c/Users/Adam/Desktop/Codex/Wispr/**)",
+      "Bash(npx tsc *)",
+      "Bash(npm run *)",
+      "Bash(curl -s \"http://localhost:1420/\")",
+      "Bash(python test-console.py)",
+      "Bash(pip install *)",
+      "Bash(python -m playwright install chromium)",
+      "Bash(python -m pip install playwright)",
+      "Bash(python test-onboarding.py)",
+      "Bash(taskkill //F //IM node.exe)",
+      "Read(//c/Users/Adam/AppData/Roaming/**)",
+      "Read(//c/Users/Adam/AppData/Roaming/com.wispr.app/**)",
+      "Read(//c/Users/Adam/.cargo/bin/**)",
+      "Read(//c/Users/Adam/.rustup/toolchains/**)",
+      "Bash(npx tauri *)",
+      "Bash(echo \"launched pid=$!\")",
+      "Bash(taskkill //F //IM cargo.exe)",
+      "Bash(taskkill //F //IM wispr.exe)",
+      "Bash(curl -s http://localhost:1420 -o /dev/null -w \"%{http_code}\\\\n\")",
+      "Bash(python test-screenshot.py)",
+      "Bash(src-tauri/target/debug/wispr.exe)",
+      "Bash(curl -s http://localhost:1420 -o /dev/null -w \"vite:%{http_code}\\\\n\")",
+      "Bash(tasklist //FI \"IMAGENAME eq wispr.exe\")",
+      "Bash(tee release-build.log)",
+      "Read(//c/Users/Adam/AppData/**)",
+      "Read(//c/Users/Adam/**)",
+      "Bash(mkdir -p \"/c/Users/Adam/AppData/Roaming/com.wispr.app\")",
+      "Bash(cp \"/c/Users/Adam/AppData/Local/Packages/OpenAI.Codex_2p2nqsd0c76g0/LocalCache/Roaming/com.wispr.app/config.json\" \"/c/Users/Adam/AppData/Roaming/com.wispr.app/config.json\")",
+      "Bash(cp \"/c/Users/Adam/AppData/Local/Packages/OpenAI.Codex_2p2nqsd0c76g0/LocalCache/Roaming/com.wispr.app/ggml-medium.bin\" \"/c/Users/Adam/AppData/Roaming/com.wispr.app/ggml-medium.bin\")",
+      "Bash(tasklist)",
+      "Bash(taskkill //PID 30736 //F)",
+      "Bash(taskkill //PID 31236 //F)",
+      "Bash(start \"\" \"src-tauri/target/release/wispr.exe\")",
+      "Bash(taskkill //PID 17740 //F)",
+      "Bash(src-tauri/target/release/wispr.exe *)"
+    ]
+  }
+}

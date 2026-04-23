@@ -1,7 +1,11 @@
 use reqwest::multipart;
 use std::path::PathBuf;
 
-pub async fn transcribe_groq(api_key: &str, audio_path: &PathBuf) -> Result<String, String> {
+pub async fn transcribe_groq(
+    api_key: &str,
+    audio_path: &PathBuf,
+    language_mode: &str,
+) -> Result<String, String> {
     if api_key.is_empty() {
         return Err("Groq API key not set. Please enter your API key in settings.".to_string());
     }
@@ -14,11 +18,14 @@ pub async fn transcribe_groq(api_key: &str, audio_path: &PathBuf) -> Result<Stri
         .mime_str("audio/wav")
         .map_err(|e| e.to_string())?;
 
-    let form = multipart::Form::new()
+    let mut form = multipart::Form::new()
         .text("model", "whisper-large-v3-turbo")
-        .text("language", "en")
         .text("response_format", "json")
         .part("file", file_part);
+
+    if let Some(language) = groq_language(language_mode) {
+        form = form.text("language", language.to_string());
+    }
 
     let client = reqwest::Client::new();
     let response = client
@@ -46,6 +53,14 @@ pub async fn transcribe_groq(api_key: &str, audio_path: &PathBuf) -> Result<Stri
         .ok_or("No 'text' field in Groq response".to_string())
 }
 
+pub fn groq_language(language_mode: &str) -> Option<&'static str> {
+    match language_mode {
+        "pl" => Some("pl"),
+        "en" => Some("en"),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -53,8 +68,16 @@ mod tests {
     #[tokio::test]
     async fn test_empty_api_key() {
         let path = PathBuf::from("/tmp/test.wav");
-        let result = transcribe_groq("", &path).await;
+        let result = transcribe_groq("", &path, "en").await;
         assert!(result.is_err());
         assert!(result.unwrap_err().contains("API key not set"));
+    }
+
+    #[test]
+    fn test_groq_language_routing() {
+        assert_eq!(groq_language("pl"), Some("pl"));
+        assert_eq!(groq_language("en"), Some("en"));
+        assert_eq!(groq_language("auto"), None);
+        assert_eq!(groq_language("unknown"), None);
     }
 }

@@ -3,154 +3,344 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Typr</title>
+    <title>Wispr</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <div id="app">
       <div id="titlebar" data-tauri-drag-region></div>
       <div id="app-body">
-      <aside id="sidebar">
-        <div class="sidebar-header">
-          <div class="app-identity">
-            <svg class="app-icon" width="18" height="18" viewBox="0 0 18 18" fill="none">
-              <rect width="18" height="18" rx="4" fill="currentColor" opacity="0.15"/>
-              <path d="M5 6.5h8M5 9h5.5M5 11.5h7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
-            </svg>
-            <span class="app-name">Typr</span>
-          </div>
-          <div id="status-indicator">
-            <span id="status-dot"></span>
-            <span id="status-text">Ready</span>
-          </div>
-        </div>
-        <nav id="sidebar-nav">
-          <a class="nav-item active" data-section="general">
-            <svg class="nav-icon" width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.2"/>
-              <path d="M8 5v3l2 1.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            General
-          </a>
-          <a class="nav-item" data-section="engine">
-            <svg class="nav-icon" width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <path d="M2.5 8h3l1.5-3 2 6 1.5-3h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            Engine
-          </a>
-          <a class="nav-item" data-section="recording">
-            <svg class="nav-icon" width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <rect x="6" y="2.5" width="4" height="7" rx="2" stroke="currentColor" stroke-width="1.2"/>
-              <path d="M4 8.5a4 4 0 008 0M8 12.5v1.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
-            </svg>
-            Recording
-          </a>
-        </nav>
-        <div class="sidebar-footer">
-          <span class="version-text">v0.1.0</span>
-        </div>
-      </aside>
-
-      <main id="content">
-        <section id="section-general" class="content-section active">
-          <div class="section-header">
-            <h2 class="section-title">General</h2>
-            <p class="section-desc">Configure your audio input device</p>
-          </div>
-          <div class="settings-list">
-            <div class="setting-row">
-              <div class="setting-label">
-                <span class="label-text">Microphone</span>
-                <span class="label-hint">Select your preferred input device</span>
-              </div>
-              <div class="setting-control">
-                <select id="mic-select"></select>
+        <aside id="sidebar">
+          <div class="sidebar-header">
+            <div class="app-identity">
+              <div class="brand-mark">W</div>
+              <div>
+                <div class="app-name">Wispr</div>
+                <div class="app-subtitle">Windows PL/EN Dictation</div>
               </div>
             </div>
+            <div id="status-indicator">
+              <span id="status-dot" class="ready"></span>
+              <span id="status-text">Ready</span>
+            </div>
           </div>
-        </section>
 
-        <section id="section-engine" class="content-section">
-          <div class="section-header">
-            <h2 class="section-title">Engine</h2>
-            <p class="section-desc">Choose your transcription backend</p>
+          <nav id="sidebar-nav">
+            <button class="nav-item active" data-section="setup">Setup</button>
+            <button class="nav-item" data-section="general">General</button>
+            <button class="nav-item" data-section="engine">Engine</button>
+            <button class="nav-item" data-section="recording">Recording</button>
+            <button class="nav-item" data-section="history">History</button>
+          </nav>
+
+          <div class="sidebar-footer">
+            <div class="sidebar-footnote">Tray + overlay stay active when you close the window.</div>
+            <span class="version-text">v0.1.0</span>
           </div>
-          <div class="settings-list">
-            <div class="setting-row">
-              <div class="setting-label">
-                <span class="label-text">Transcription Engine</span>
-                <span class="label-hint">Local runs on-device, Cloud requires an API key</span>
+        </aside>
+
+        <main id="content">
+          <section id="section-setup" class="content-section active">
+            <div class="section-header">
+              <div>
+                <span class="eyebrow">Environment</span>
+                <h2 class="section-title">Windows Setup Check</h2>
+                <p class="section-desc">See what is ready for local Whisper, fallback cloud mode, and the current selected model.</p>
               </div>
-              <div class="setting-control">
-                <div class="toggle-group">
-                  <button id="engine-local" class="toggle-btn active">Local Whisper</button>
-                  <button id="engine-cloud" class="toggle-btn">Groq Cloud</button>
+              <button id="refresh-setup-btn" class="btn-secondary">Refresh</button>
+            </div>
+
+            <div id="setup-summary-card" class="summary-card">
+              <div>
+                <div class="summary-label">Status</div>
+                <div id="setup-summary" class="summary-text">Checking your environment...</div>
+              </div>
+              <div id="setup-action" class="summary-hint"></div>
+            </div>
+
+            <div class="setup-grid">
+              <article class="setup-card" id="setup-node">
+                <span class="setup-label">Node.js</span>
+                <strong class="setup-value">Checking...</strong>
+              </article>
+              <article class="setup-card" id="setup-cargo">
+                <span class="setup-label">Rust / Cargo</span>
+                <strong class="setup-value">Checking...</strong>
+              </article>
+              <article class="setup-card" id="setup-cmake">
+                <span class="setup-label">CMake</span>
+                <strong class="setup-value">Checking...</strong>
+              </article>
+              <article class="setup-card" id="setup-msvc">
+                <span class="setup-label">MSVC Build Tools</span>
+                <strong class="setup-value">Checking...</strong>
+              </article>
+              <article class="setup-card" id="setup-sidecar">
+                <span class="setup-label">whisper.cpp Sidecar</span>
+                <strong class="setup-value">Checking...</strong>
+              </article>
+              <article class="setup-card" id="setup-model">
+                <span class="setup-label">Selected Model</span>
+                <strong class="setup-value">Checking...</strong>
+              </article>
+            </div>
+          </section>
+
+          <section id="section-general" class="content-section">
+            <div class="section-header">
+              <div>
+                <span class="eyebrow">Input</span>
+                <h2 class="section-title">General Preferences</h2>
+                <p class="section-desc">Choose the microphone, default language routing, and what should happen with the transcript.</p>
+              </div>
+            </div>
+
+            <div class="settings-list">
+              <div class="setting-row">
+                <div class="setting-label">
+                  <span class="label-text">Microphone</span>
+                  <span class="label-hint">Use the default input or force a specific device.</span>
+                </div>
+                <div class="setting-control">
+                  <select id="mic-select"></select>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-label">
+                  <span class="label-text">Language Mode</span>
+                  <span class="label-hint">Use auto-detect or lock dictation to Polish or English.</span>
+                </div>
+                <div class="setting-control">
+                  <div class="toggle-group">
+                    <button id="lang-auto" class="toggle-btn">Auto</button>
+                    <button id="lang-pl" class="toggle-btn">Polish</button>
+                    <button id="lang-en" class="toggle-btn">English</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-label">
+                  <span class="label-text">Output Mode</span>
+                  <span class="label-hint">Paste immediately into the active app or only copy to clipboard.</span>
+                </div>
+                <div class="setting-control">
+                  <div class="toggle-group">
+                    <button id="output-paste" class="toggle-btn">Paste</button>
+                    <button id="output-copy" class="toggle-btn">Copy only</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-label">
+                  <span class="label-text">History</span>
+                  <span class="label-hint">Keep a local transcript history with copy and re-paste actions.</span>
+                </div>
+                <div class="setting-control">
+                  <div class="toggle-group">
+                    <button id="history-on" class="toggle-btn">On</button>
+                    <button id="history-off" class="toggle-btn">Off</button>
+                  </div>
                 </div>
               </div>
             </div>
-            <div class="setting-row" id="local-settings">
-              <div class="setting-label">
-                <span class="label-text">Model Size</span>
-                <span class="label-hint">Larger models are more accurate but use more resources</span>
+          </section>
+
+          <section id="section-engine" class="content-section">
+            <div class="section-header">
+              <div>
+                <span class="eyebrow">Speech</span>
+                <h2 class="section-title">Transcription Engine</h2>
+                <p class="section-desc">Run Whisper locally or use Groq cloud, with optional fallback when local transcription fails.</p>
               </div>
-              <div class="setting-control">
+            </div>
+
+            <div class="settings-list">
+              <div class="setting-row">
+                <div class="setting-label">
+                  <span class="label-text">Primary Engine</span>
+                  <span class="label-hint">Local is private and offline. Cloud is useful as a backup or lightweight mode.</span>
+                </div>
+                <div class="setting-control">
+                  <div class="toggle-group">
+                    <button id="engine-local" class="toggle-btn">Local Whisper</button>
+                    <button id="engine-cloud" class="toggle-btn">Groq Cloud</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="setting-row" id="local-settings">
+                <div class="setting-label">
+                  <span class="label-text">Local Model</span>
+                  <span class="label-hint">`small` is lighter. `medium` is slower but more accurate.</span>
+                </div>
+                <div class="setting-control wide-control">
+                  <div class="model-stack">
+                    <div class="model-row">
+                      <select id="model-select">
+                        <option value="small">Small (~466 MB)</option>
+                        <option value="medium">Medium (~1.5 GB)</option>
+                      </select>
+                      <button id="download-btn" class="btn-primary">Download</button>
+                    </div>
+                    <div id="download-progress" class="progress-wrap hidden">
+                      <div id="progress-bar"><div id="progress-fill"></div></div>
+                      <span id="progress-text">0%</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-label">
+                  <span class="label-text">Fallback to Groq</span>
+                  <span class="label-hint">If local Whisper fails, retry with Groq when an API key is present.</span>
+                </div>
+                <div class="setting-control">
+                  <div class="toggle-group">
+                    <button id="fallback-on" class="toggle-btn">On</button>
+                    <button id="fallback-off" class="toggle-btn">Off</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="setting-row" id="cloud-settings">
+                <div class="setting-label">
+                  <span class="label-text">Groq API Key</span>
+                  <span class="label-hint">Used for cloud transcription and optional fallback.</span>
+                </div>
+                <div class="setting-control">
+                  <input type="password" id="groq-key" placeholder="gsk_..." />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section id="section-recording" class="content-section">
+            <div class="section-header">
+              <div>
+                <span class="eyebrow">Trigger</span>
+                <h2 class="section-title">Recording Controls</h2>
+                <p class="section-desc">Set how dictation starts and stops, then register a global shortcut for Windows.</p>
+              </div>
+            </div>
+
+            <div class="settings-list">
+              <div class="setting-row">
+                <div class="setting-label">
+                  <span class="label-text">Recording Mode</span>
+                  <span class="label-hint">Toggle starts and stops. Push-to-talk records only while the shortcut is held.</span>
+                </div>
+                <div class="setting-control">
+                  <div class="toggle-group">
+                    <button id="mode-toggle" class="toggle-btn">Toggle</button>
+                    <button id="mode-ptt" class="toggle-btn">Push to Talk</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-label">
+                  <span class="label-text">Hotkey</span>
+                  <span class="label-hint">Click capture, press the new shortcut, and it will re-register immediately.</span>
+                </div>
+                <div class="setting-control">
+                  <div class="hotkey-stack">
+                    <button id="capture-hotkey-btn" class="btn-secondary">Capture hotkey</button>
+                    <kbd id="hotkey-text">Ctrl+Shift+Space</kbd>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section id="section-history" class="content-section">
+            <div class="section-header">
+              <div>
+                <span class="eyebrow">Archive</span>
+                <h2 class="section-title">Transcript History</h2>
+                <p class="section-desc">Stored locally only. Re-copy or paste old transcripts back into the active application.</p>
+              </div>
+              <button id="clear-history-btn" class="btn-secondary">Clear history</button>
+            </div>
+
+            <div id="history-empty" class="empty-state hidden">
+              No transcripts yet. Dictate with the global shortcut and your entries will show up here.
+            </div>
+            <div id="history-list" class="history-list"></div>
+          </section>
+        </main>
+      </div>
+
+      <div id="onboarding-backdrop" class="modal-backdrop hidden">
+        <div class="modal-card">
+          <span class="eyebrow">First launch</span>
+          <h2 class="modal-title">Set up Wispr for Polish and English dictation</h2>
+          <p class="modal-desc">Choose the basics once. You can refine everything later from the sidebar.</p>
+
+          <div class="onboarding-grid">
+            <label class="modal-field">
+              <span>Microphone</span>
+              <select id="onboarding-mic-select"></select>
+            </label>
+
+            <div class="modal-field">
+              <span>Language</span>
+              <div class="toggle-group stretch">
+                <button id="onboarding-lang-auto" class="toggle-btn">Auto</button>
+                <button id="onboarding-lang-pl" class="toggle-btn">PL</button>
+                <button id="onboarding-lang-en" class="toggle-btn">EN</button>
+              </div>
+            </div>
+
+            <div class="modal-field">
+              <span>Engine</span>
+              <div class="toggle-group stretch">
+                <button id="onboarding-engine-local" class="toggle-btn">Local</button>
+                <button id="onboarding-engine-cloud" class="toggle-btn">Cloud</button>
+              </div>
+            </div>
+
+            <div class="modal-field" id="onboarding-local-wrap">
+              <span>Local model</span>
+              <div class="model-stack">
                 <div class="model-row">
-                  <select id="model-select">
+                  <select id="onboarding-model-select">
                     <option value="small">Small (~466 MB)</option>
                     <option value="medium">Medium (~1.5 GB)</option>
                   </select>
-                  <button id="download-btn" class="btn-primary">Download</button>
+                  <button id="onboarding-download-btn" class="btn-primary">Download</button>
+                </div>
+                <div id="onboarding-download-progress" class="progress-wrap hidden">
+                  <div class="progress-bar-inline"><div id="onboarding-progress-fill"></div></div>
+                  <span id="onboarding-progress-text">0%</span>
                 </div>
               </div>
             </div>
-            <div id="download-progress" class="hidden">
-              <div id="progress-bar"><div id="progress-fill"></div></div>
-            </div>
-            <div class="setting-row hidden" id="cloud-settings">
-              <div class="setting-label">
-                <span class="label-text">Groq API Key</span>
-                <span class="label-hint">Get your key from console.groq.com</span>
-              </div>
-              <div class="setting-control">
-                <input type="password" id="groq-key" placeholder="gsk_..." />
-              </div>
-            </div>
-          </div>
-        </section>
 
-        <section id="section-recording" class="content-section">
-          <div class="section-header">
-            <h2 class="section-title">Recording</h2>
-            <p class="section-desc">Configure how you trigger transcription</p>
-          </div>
-          <div class="settings-list">
-            <div class="setting-row">
-              <div class="setting-label">
-                <span class="label-text">Recording Mode</span>
-                <span class="label-hint">Toggle starts/stops, Push to Talk records while held</span>
-              </div>
-              <div class="setting-control">
-                <div class="toggle-group">
-                  <button id="mode-toggle" class="toggle-btn active">Toggle</button>
-                  <button id="mode-ptt" class="toggle-btn">Push to Talk</button>
-                </div>
-              </div>
-            </div>
-            <div class="setting-row">
-              <div class="setting-label">
-                <span class="label-text">Hotkey</span>
-                <span class="label-hint">Global keyboard shortcut to trigger recording</span>
-              </div>
-              <div class="setting-control">
-                <kbd id="hotkey-text">Cmd+Shift+D</kbd>
+            <label class="modal-field hidden" id="onboarding-cloud-wrap">
+              <span>Groq API key</span>
+              <input type="password" id="onboarding-groq-key" placeholder="gsk_..." />
+            </label>
+
+            <div class="modal-field">
+              <span>Hotkey</span>
+              <div class="hotkey-stack">
+                <button id="onboarding-capture-hotkey-btn" class="btn-secondary">Capture hotkey</button>
+                <kbd id="onboarding-hotkey-text">Ctrl+Shift+Space</kbd>
               </div>
             </div>
           </div>
-        </section>
-      </main>
+
+          <div class="modal-actions">
+            <button id="onboarding-finish-btn" class="btn-primary">Finish onboarding</button>
+          </div>
+        </div>
       </div>
     </div>
     <script type="module" src="/src/main.ts"></script>

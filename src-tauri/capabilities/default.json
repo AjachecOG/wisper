@@ -5,7 +5,9 @@
   "permissions": [
     "core:default",
     "core:window:allow-start-dragging",
-    "global-shortcut:default",
+    "global-shortcut:allow-is-registered",
+    "global-shortcut:allow-register",
+    "global-shortcut:allow-unregister",
     {
       "identifier": "shell:allow-execute",
       "allow": [

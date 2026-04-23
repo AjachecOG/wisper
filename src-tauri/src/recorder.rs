@@ -4,16 +4,26 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::audio::AudioRecorder;
 use crate::cleanup::cleanup_text;
-use crate::paste::paste_text;
+use crate::history::{add_history_entry, load_history};
+use crate::paste::output_text;
 use crate::settings::Settings;
-use crate::transcribe_local;
 use crate::transcribe_groq;
+use crate::transcribe_local;
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub enum RecordingState {
     Ready,
     Recording,
     Transcribing,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct TranscriptionResult {
+    pub text: String,
+    #[serde(rename = "engineUsed")]
+    pub engine_used: String,
+    #[serde(rename = "languageMode")]
+    pub language_mode: String,
 }
 
 fn update_overlay(app: &AppHandle, state: &RecordingState) {
@@ -65,8 +75,7 @@ impl Recorder {
         app: &AppHandle,
         settings: &Settings,
         app_dir: &PathBuf,
-    ) -> Result<String, String> {
-        // Stop recording
+    ) -> Result<TranscriptionResult, String> {
         {
             let mut state = self.state.lock().unwrap();
             if *state != RecordingState::Recording {
@@ -78,37 +87,34 @@ impl Recorder {
         }
 
         let temp_path = app_dir.join("temp_recording.wav");
+        let result = async {
+            {
+                let mut recorder = self.audio_recorder.lock().unwrap();
+                recorder.stop_and_save(&temp_path)?;
+            }
 
-        // Save audio
-        {
-            let mut recorder = self.audio_recorder.lock().unwrap();
-            recorder.stop_and_save(&temp_path)?;
+            let (engine_used, raw_text) = transcribe_audio(app, settings, app_dir, &temp_path).await?;
+            let cleaned = cleanup_text(&raw_text);
+
+            if !cleaned.is_empty() {
+                output_text(&cleaned, &settings.output_mode)?;
+
+                if settings.history_enabled {
+                    add_history_entry(app_dir, &cleaned, &engine_used, &settings.language_mode)?;
+                    let _ = app.emit("history-updated", load_history(app_dir));
+                }
+            }
+
+            Ok(TranscriptionResult {
+                text: cleaned,
+                engine_used,
+                language_mode: settings.language_mode.clone(),
+            })
         }
+        .await;
 
-        // Transcribe
-        let raw_text = match settings.engine.as_str() {
-            "local" => {
-                let model_path = app_dir.join(transcribe_local::model_filename(&settings.whisper_model));
-                transcribe_local::transcribe_local(app, &model_path, &temp_path).await?
-            }
-            "cloud" => {
-                transcribe_groq::transcribe_groq(&settings.groq_api_key, &temp_path).await?
-            }
-            _ => return Err(format!("Unknown engine: {}", settings.engine)),
-        };
-
-        // Cleanup temp file
         let _ = std::fs::remove_file(&temp_path);
 
-        // Clean up text
-        let cleaned = cleanup_text(&raw_text);
-
-        // Auto-paste
-        if !cleaned.is_empty() {
-            paste_text(&cleaned)?;
-        }
-
-        // Reset state
         {
             let mut state = self.state.lock().unwrap();
             *state = RecordingState::Ready;
@@ -116,7 +122,57 @@ impl Recorder {
             update_overlay(app, &RecordingState::Ready);
         }
 
-        Ok(cleaned)
+        result
+    }
+}
+
+async fn transcribe_audio(
+    app: &AppHandle,
+    settings: &Settings,
+    app_dir: &PathBuf,
+    temp_path: &PathBuf,
+) -> Result<(String, String), String> {
+    match settings.engine.as_str() {
+        "local" => {
+            let model_path = app_dir.join(transcribe_local::model_filename(&settings.whisper_model));
+            match transcribe_local::transcribe_local(
+                app,
+                &model_path,
+                temp_path,
+                &settings.language_mode,
+            )
+            .await
+            {
+                Ok(text) => Ok(("local".to_string(), text)),
+                Err(local_error)
+                    if settings.cloud_fallback_enabled && !settings.groq_api_key.trim().is_empty() =>
+                {
+                    match transcribe_groq::transcribe_groq(
+                        &settings.groq_api_key,
+                        temp_path,
+                        &settings.language_mode,
+                    )
+                    .await
+                    {
+                        Ok(text) => Ok(("cloud-fallback".to_string(), text)),
+                        Err(cloud_error) => Err(format!(
+                            "Local transcription failed: {local_error}. Cloud fallback failed: {cloud_error}"
+                        )),
+                    }
+                }
+                Err(local_error) => Err(local_error),
+            }
+        }
+        "cloud" => Ok((
+            "cloud".to_string(),
+            transcribe_groq::transcribe_groq(
+                &settings.groq_api_key,
+                temp_path,
+                &settings.language_mode,
+            )
+            .await?,
+        )),
+        _ => Err(format!("Unknown engine: {}", settings.engine)),
     }
 }
 

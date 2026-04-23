@@ -6,26 +6,19 @@ pub async fn transcribe_local(
     app: &AppHandle,
     model_path: &PathBuf,
     audio_path: &PathBuf,
+    language_mode: &str,
 ) -> Result<String, String> {
     if !model_path.exists() {
         return Err("Whisper model not found. Please download a model first.".to_string());
     }
 
-    println!("[Typr] Running whisper.cpp sidecar with model {:?}", model_path);
+    println!("[Wispr] Running whisper.cpp sidecar with model {:?}", model_path);
 
     let output = app
         .shell()
         .sidecar("whisper-cpp")
         .map_err(|e| format!("Failed to create sidecar command: {}", e))?
-        .args([
-            "-m",
-            model_path.to_str().unwrap(),
-            "-f",
-            audio_path.to_str().unwrap(),
-            "--no-timestamps",
-            "-l",
-            "en",
-        ])
+        .args(whisper_args(model_path, audio_path, language_mode))
         .output()
         .await
         .map_err(|e| format!("Failed to run whisper.cpp: {}", e))?;
@@ -36,8 +29,32 @@ pub async fn transcribe_local(
     }
 
     let text = String::from_utf8_lossy(&output.stdout).trim().to_string();
-    println!("[Typr] Whisper output: {}", text);
+    println!("[Wispr] Whisper output: {}", text);
     Ok(text)
+}
+
+pub fn whisper_language(language_mode: &str) -> &'static str {
+    match language_mode {
+        "pl" => "pl",
+        "en" => "en",
+        _ => "auto",
+    }
+}
+
+pub fn whisper_args(
+    model_path: &PathBuf,
+    audio_path: &PathBuf,
+    language_mode: &str,
+) -> Vec<String> {
+    vec![
+        "-m".to_string(),
+        model_path.to_string_lossy().into_owned(),
+        "-f".to_string(),
+        audio_path.to_string_lossy().into_owned(),
+        "--no-timestamps".to_string(),
+        "-l".to_string(),
+        whisper_language(language_mode).to_string(),
+    ]
 }
 
 pub fn model_filename(model_size: &str) -> String {
@@ -67,5 +84,13 @@ mod tests {
             model_download_url("small"),
             "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin"
         );
+    }
+
+    #[test]
+    fn test_whisper_language_routing() {
+        assert_eq!(whisper_language("pl"), "pl");
+        assert_eq!(whisper_language("en"), "en");
+        assert_eq!(whisper_language("auto"), "auto");
+        assert_eq!(whisper_language("unknown"), "auto");
     }
 }

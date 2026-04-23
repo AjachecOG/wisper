@@ -3,6 +3,7 @@ use std::fs;
 use std::path::PathBuf;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
 pub struct Settings {
     pub microphone: String,
     pub engine: String,
@@ -12,6 +13,16 @@ pub struct Settings {
     pub groq_api_key: String,
     #[serde(rename = "recordingMode")]
     pub recording_mode: String,
+    #[serde(rename = "languageMode")]
+    pub language_mode: String,
+    #[serde(rename = "outputMode")]
+    pub output_mode: String,
+    #[serde(rename = "historyEnabled")]
+    pub history_enabled: bool,
+    #[serde(rename = "cloudFallbackEnabled")]
+    pub cloud_fallback_enabled: bool,
+    #[serde(rename = "onboardingCompleted")]
+    pub onboarding_completed: bool,
     pub hotkey: String,
 }
 
@@ -23,6 +34,11 @@ impl Default for Settings {
             whisper_model: "small".to_string(),
             groq_api_key: String::new(),
             recording_mode: "toggle".to_string(),
+            language_mode: "auto".to_string(),
+            output_mode: "paste".to_string(),
+            history_enabled: true,
+            cloud_fallback_enabled: false,
+            onboarding_completed: false,
             hotkey: "CmdOrCtrl+Shift+Space".to_string(),
         }
     }
@@ -62,6 +78,11 @@ mod tests {
         assert_eq!(settings.whisper_model, "small");
         assert_eq!(settings.groq_api_key, "");
         assert_eq!(settings.recording_mode, "toggle");
+        assert_eq!(settings.language_mode, "auto");
+        assert_eq!(settings.output_mode, "paste");
+        assert!(settings.history_enabled);
+        assert!(!settings.cloud_fallback_enabled);
+        assert!(!settings.onboarding_completed);
         assert_eq!(settings.hotkey, "CmdOrCtrl+Shift+Space");
     }
 
@@ -73,12 +94,16 @@ mod tests {
         let mut settings = Settings::default();
         settings.engine = "cloud".to_string();
         settings.groq_api_key = "test-key-123".to_string();
+        settings.language_mode = "pl".to_string();
+        settings.onboarding_completed = true;
 
         settings.save(&dir).unwrap();
         let loaded = Settings::load(&dir);
 
         assert_eq!(loaded.engine, "cloud");
         assert_eq!(loaded.groq_api_key, "test-key-123");
+        assert_eq!(loaded.language_mode, "pl");
+        assert!(loaded.onboarding_completed);
 
         let _ = fs::remove_dir_all(&dir);
     }
@@ -100,6 +125,35 @@ mod tests {
 
         let settings = Settings::load(&dir);
         assert_eq!(settings, Settings::default());
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_load_old_schema_migrates_new_fields() {
+        let dir = temp_dir().join("typr_test_migration");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(
+            dir.join("config.json"),
+            r#"{
+                "microphone": "default",
+                "engine": "local",
+                "whisperModel": "small",
+                "groqApiKey": "",
+                "recordingMode": "toggle",
+                "hotkey": "Ctrl+Shift+Space"
+            }"#,
+        )
+        .unwrap();
+
+        let settings = Settings::load(&dir);
+
+        assert_eq!(settings.language_mode, "auto");
+        assert_eq!(settings.output_mode, "paste");
+        assert!(settings.history_enabled);
+        assert!(!settings.cloud_fallback_enabled);
+        assert!(!settings.onboarding_completed);
 
         let _ = fs::remove_dir_all(&dir);
     }
